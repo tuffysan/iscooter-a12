@@ -1,5 +1,5 @@
 'use strict';
-const official='https://cdn.shopify.com/s/files/1/0659/8082/5864/files/iScooter-A12-User-Manual.pdf?v=1795771170';
+const official='assets/original/iscooter-a12-350w-original.pdf';
 document.querySelector('#original-pdf').href=official;
 const langs=[['English','EN',3],['Français','FR',4],['Español','ES',5],['Deutsch','DE',6],['Italiano','IT',7],['Polski','PL',8]];
 for(const [name,code,page] of langs){const a=document.createElement('a');a.href=official+'#page='+page;a.target='_blank';a.rel='noopener';a.textContent=name;const s=document.createElement('span');s.textContent=code+' · säkerhetsavsnitt';a.append(s);document.querySelector('#languages').append(a);}
