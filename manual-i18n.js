@@ -188,12 +188,12 @@ const shellSelectors=['.brand span','.hero-copy h1','.hero-copy p','.hero-copy .
 const originals = new Map(shellSelectors.map(s=>[$(s),$(s)?.innerHTML]));
 const firstNav= $('header nav a[href="#svenska"]');
 const heroLink=$('.hero-copy .actions .primary');
-const quickCards=$$('#topics .topic'), quickInput=$('#search'), quickEmpty=$('#empty');
+let quickCards=$$('#topics .topic'); const quickInput=$('#search'), quickEmpty=$('#empty');
 const quickSelectors=['#svenska .eyebrow','#svenska h2','#svenska .search .sr'];
 const quickSvLabels=quickSelectors.map(sel=>$(sel).textContent);
 const quickSvPlaceholder=quickInput.placeholder, quickSvEmpty=quickEmpty.textContent;
 const quickSv=quickCards.map(c=>({html:c.innerHTML,search:c.dataset.search}));
-const quickTargets=['manual-om','manual-montera','manual-montera','manual-korning','manual-laddning','manual-data','manual-skotsel'];
+const stepMeta={"sv":["Från kartong till första turen","Kontrollera alla delar innan montering","Montering: styre","Bultar, klämmor och bromshandtag","Montering: framskärm","Fäst skärmen i framgaffeln","Montering: framhjul","Axel, muttrar och säkerhetsbrickor","Säkerhetskontroll före körning","Kontrollera fordon, skydd och körområde","Reglage och display","Strömbrytare, gas och hastighetsväljare","Första körningen","Starta, accelerera, bromsa och stanna","Öppna säkerhetschecklistan","Läs hela illustrerade avsnittet"],"en":["From box to first ride","Check all parts before assembly","Assembly: handlebar","Bolts, clamps and brake lever","Assembly: front fender","Attach the fender to the fork","Assembly: front wheel","Axle, nuts and safety washers","Safety check before riding","Inspect the vehicle, protection and riding area","Controls and display","Power switch, throttle and speed selector","First ride","Start, accelerate, brake and stop","Open safety checklist","Read the full illustrated section"],"de":["Vom Karton zur ersten Fahrt","Alle Teile vor der Montage prüfen","Montage: Lenker","Schrauben, Klemmen und Bremshebel","Montage: vorderes Schutzblech","Schutzblech an der Gabel befestigen","Montage: Vorderrad","Achse, Muttern und Sicherungsscheiben","Sicherheitskontrolle vor der Fahrt","Fahrzeug, Schutzkleidung und Fahrbereich prüfen","Bedienelemente und Anzeige","Schalter, Gas und Geschwindigkeitswahl","Erste Fahrt","Starten, beschleunigen, bremsen und anhalten","Sicherheitscheckliste öffnen","Vollständigen illustrierten Abschnitt lesen"],"fr":["Du carton au premier trajet","Vérifier toutes les pièces avant le montage","Montage : guidon","Vis, brides et levier de frein","Montage : garde-boue avant","Fixer le garde-boue à la fourche","Montage : roue avant","Axe, écrous et rondelles de sécurité","Contrôle de sécurité avant le trajet","Vérifier le véhicule, les protections et le terrain","Commandes et affichage","Interrupteur, accélérateur et sélecteur de vitesse","Premier trajet","Démarrer, accélérer, freiner et s’arrêter","Ouvrir la liste de contrôle","Lire la section illustrée complète"],"es":["De la caja al primer recorrido","Comprueba todas las piezas antes del montaje","Montaje: manillar","Tornillos, abrazaderas y maneta de freno","Montaje: guardabarros delantero","Fija el guardabarros a la horquilla","Montaje: rueda delantera","Eje, tuercas y arandelas de seguridad","Control de seguridad antes de conducir","Revisa el vehículo, las protecciones y la zona","Mandos e indicadores","Interruptor, acelerador y selector de velocidad","Primer recorrido","Arrancar, acelerar, frenar y detenerse","Abrir la lista de seguridad","Leer la sección ilustrada completa"],"it":["Dalla scatola al primo giro","Controllare tutti i componenti prima del montaggio","Montaggio: manubrio","Bulloni, morsetti e leva del freno","Montaggio: parafango anteriore","Fissare il parafango alla forcella","Montaggio: ruota anteriore","Asse, dadi e rondelle di sicurezza","Controllo di sicurezza prima della guida","Controllare veicolo, protezioni e area di guida","Comandi e display","Interruttore, acceleratore e selettore di velocità","Primo giro","Avviare, accelerare, frenare e fermarsi","Aprire la lista di controllo","Leggere la sezione illustrata completa"],"pl":["Od pudełka do pierwszej jazdy","Sprawdź wszystkie części przed montażem","Montaż: kierownica","Śruby, obejmy i dźwignia hamulca","Montaż: przedni błotnik","Przymocuj błotnik do widelca","Montaż: przednie koło","Oś, nakrętki i podkładki zabezpieczające","Kontrola bezpieczeństwa przed jazdą","Sprawdź pojazd, ochraniacze i teren","Sterowanie i wyświetlacz","Przełącznik, gaz i wybór prędkości","Pierwsza jazda","Uruchom, przyspiesz, zahamuj i zatrzymaj się","Otwórz listę kontroli","Przeczytaj pełną sekcję ilustrowaną"]};
 const svChecks=$$('#checks label').map(l=>l.lastChild.textContent);
 const svSearch=input.placeholder, svNo=noResults.textContent;
 let current='sv';
@@ -205,21 +205,40 @@ function applyQuickSearch(){
  quickEmpty.hidden=n!==0;
 }
 function updateQuick(lang){
- const q=A12_QUICK[lang];
+ const q=A12_QUICK[lang], m=stepMeta[lang];
  quickSelectors.forEach((sel,i)=>put(sel,q?q.labels[i]:quickSvLabels[i]));
+ put('#svenska h2',m[0]);
  quickInput.placeholder=q?q.labels[3]:quickSvPlaceholder;quickEmpty.textContent=q?q.labels[4]:quickSvEmpty;
- quickCards.forEach((c,i)=>{
-  if(!q){c.innerHTML=quickSv[i].html;c.dataset.search=quickSv[i].search}
-  else{
-   const [title,desc,body]=q.cards[i];
-   c.querySelector('summary strong').textContent=title;c.querySelector('summary small').textContent=desc;
-   c.querySelector('.topic-body').innerHTML=body+'<a href="#'+quickTargets[i]+'">'+safe(q.labels[5])+' →</a>';
-   const link=c.querySelector('.topic-body a');
-   link.addEventListener('click',()=>{input.value='';applySearch()});
-   c.dataset.search=c.textContent.toLocaleLowerCase(lang);
-  }
-  c.open=false;
+ const full=id=>{const el=$('#'+id).cloneNode(true);el.querySelector('.html-chapter-head')?.remove();return el.innerHTML};
+ const title=id=>$('#'+id+' h3').textContent;
+ const original=i=>{
+  if(q)return q.cards[i];
+  const el=document.createElement('div');el.innerHTML=quickSv[i].html;
+  const body=el.querySelector('.topic-body');body.querySelector('a')?.remove();
+  return [el.querySelector('strong').textContent,el.querySelector('small').textContent,body.innerHTML]
+ };
+ const assembly=full('manual-montera').split(/<h4[^>]*>.*?<\/h4>/s);
+ const safety=original(0),battery=original(4),care=original(6),data=original(5);
+ const rows=[
+ [title('manual-delar'),m[1],full('manual-delar'),'manual-delar',3],
+ [m[2],m[3],assembly[0]+assembly[1],'manual-montera',4],
+ [m[4],m[5],assembly[0]+assembly[2],'manual-montera',4],
+ [m[6],m[7],assembly[0]+assembly[3],'manual-montera',5],
+ [m[8],m[9],safety[2]+'<p><a href="#checklista">'+safe(m[14])+' →</a></p>','manual-om',2],
+ [battery[0],battery[1],battery[2],'manual-laddning',7],
+ [m[10],m[11],full('manual-reglage'),'manual-reglage',6],
+ [m[12],m[13],full('manual-korning'),'manual-korning',6],
+ [care[0],care[1],care[2],'manual-skotsel',9],
+ [data[0],data[1],data[2],'manual-data',8]
+ ];
+ const list=$('#topics');list.replaceChildren();
+ rows.forEach(([heading,desc,body,target,page],i)=>{
+  const c=document.createElement('details');c.className='topic';
+  c.innerHTML='<summary><span class="number">'+String(i+1).padStart(2,'0')+'</span><span><strong>'+safe(heading)+'</strong><small>'+safe(desc)+'</small></span></summary><div class="topic-body">'+body+'<p><a class="step-more" href="#'+target+'">'+safe(m[15])+' →</a></p>'+(lang==='sv'?'<p><a href="assets/iScooter-A12-Svensk-manual.pdf#page='+page+'" target="_blank" rel="noopener">Öppna svensk illustrerad PDF ↗</a></p>':'')+'</div>';
+  c.querySelector('.step-more').addEventListener('click',()=>{input.value='';applySearch()});
+  c.dataset.search=c.textContent.toLocaleLowerCase(lang);list.append(c);
  });
+ quickCards=$$('#topics .topic');
  $('#svenska').hidden=false;quickInput.value='';applyQuickSearch();
 }
 function getFigure(i,d){
