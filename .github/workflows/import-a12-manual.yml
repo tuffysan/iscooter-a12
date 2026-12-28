@@ -1,0 +1,36 @@
+name: Import official A12 manual
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/import-a12-manual.yml'
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and verify official PDF
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p assets/original/pages
+          curl --fail --location --retry 3 --max-time 120 'https://cdn.shopify.com/s/files/1/0659/8082/5864/files/iScooter-A12-User-Manual.pdf?v=1795771170' -o assets/original/iscooter-a12-350w-original.pdf
+          echo '04e5bfa9bf55defe24b21323210d03e82276fb441c7343d5b14405bb0f397559  assets/original/iscooter-a12-350w-original.pdf' | sha256sum -c -
+          if ! command -v pdftoppm >/dev/null; then sudo apt-get update && sudo apt-get install -y poppler-utils; fi
+          test "$(pdfinfo assets/original/iscooter-a12-350w-original.pdf | awk '/^Pages:/ {print $2}')" = 24
+          pdftoppm -jpeg -jpegopt quality=88 -scale-to 1600 assets/original/iscooter-a12-350w-original.pdf assets/original/pages/page
+          test "$(find assets/original/pages -name 'page-*.jpg' | wc -l)" = 24
+          for i in $(seq -w 1 24); do test -s "assets/original/pages/page-$i.jpg"; done
+          printf '%s\n' 'Original: iScooter A12 Electric Dirt Bike, 350 W, EU revision 2026-07-08.' 'Source: https://cdn.shopify.com/s/files/1/0659/8082/5864/files/iScooter-A12-User-Manual.pdf?v=1795771170' 'Official product page: https://www.iscooterglobal.eu/products/iscooter-a12-350w-kids-electric-dirty-bike' 'PDF retained byte-for-byte; JPEG pages rendered for the on-site reader.' > assets/original/SOURCE.txt
+      - name: Commit imported original and rendered pages
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/original
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Import official A12 350W PDF and all 24 original pages"
+          git pull --rebase origin main
+          git push origin HEAD:main
