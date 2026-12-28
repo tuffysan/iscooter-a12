@@ -271,7 +271,7 @@ function setLocale(lang,scroll=false){
   put('#checklista h2',s.checkTitle);put('#checklista > p',s.checkIntro);put('#reset',s.reset);put('#done',s.done);
   $$('#checks label').forEach((l,i)=>l.lastChild.textContent=s.checks[i]);
   put('.support h2',s.support);put('.support > p:not(.small)',s.supportBody);put('.support .button',s.contact);
-  put('.support p.small',s.legal);put('footer div','A12 · '+s.footer);put('footer a',s.top);put('.skip',s.skip);
+  put('.support p.small',s.legal);put('footer div','iScooter A12 · '+s.footer);put('footer a',s.top);put('.skip',s.skip);
   put('#original h2',d.title);put('#original > p',d.intro);put('.html-manual-intro h3',d.about);put('.html-manual-intro > p',d.intro);put('.html-manual-intro label[for="html-manual-search"]',d.search);put('#original-pdf',d.download);put('.manual-actions .manual-secondary',d.open+' ↗');put('.original-reader-disclosure > summary',d.original);put('.manual-lang-heading',d.originalLanguages);
   nav.forEach((a,i)=>a.textContent=d.nav[i]);
   articles.forEach((a,i)=>{const body=d.bodies[i].replace(/\{\{FIG(\d+)\}\}/g,(_,n)=>getFigure(Number(n),d)).replace('{{SPEC}}',spec(d));a.innerHTML='<div class="html-chapter-head"><h3>'+safe(d.nav[i])+'</h3><a class="source-page" href="assets/original/iscooter-a12-350w-original.pdf#page='+chapterPages[i]+'" target="_blank" rel="noopener">'+safe(d.source)+' '+chapterPages[i]+' ↗</a></div>'+body});
